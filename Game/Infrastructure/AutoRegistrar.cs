@@ -122,9 +122,10 @@ public static class AutoRegistrar
         return set;
     }
 
-    private static string Underscore(string fullName) => fullName.Replace('.', '_');
+    private static string Underscore(string fullName)
+        => fullName.Replace('.', '_').Replace('+', '_');
 
-    private static string FormatType(Type type)
+    internal static string FormatType(Type type)
     {
         if (!type.IsGenericType)
             return type.FullName!.Replace('+', '.');

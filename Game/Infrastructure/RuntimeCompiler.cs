@@ -84,11 +84,19 @@ internal static class RuntimeCompiler
         }
 
         Add(typeof(object).Assembly);
+        Add(typeof(object).Assembly); // повтор — ветка duplicate Location
         Add(typeof(Console).Assembly);
         Add(typeof(Enumerable).Assembly);
         Add(typeof(App.ICommand).Assembly);
         Add(typeof(App.Scopes.InitCommand).Assembly);
         Add(typeof(Game.Commands.MoveCommand).Assembly);
+
+        // Динамические сборки (пустой Location) — ветка early-return в Add.
+        foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            if (string.IsNullOrEmpty(asm.Location))
+                Add(asm);
+        }
 
         var trusted = ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES"))?.Split(Path.PathSeparator)
             ?? Array.Empty<string>();

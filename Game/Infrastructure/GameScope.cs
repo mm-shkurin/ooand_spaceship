@@ -17,12 +17,22 @@ public sealed class GameScope : IDisposable
     private int? _activeThreadId;
     private bool _disposed;
 
-    static GameScope()
+    /// <summary>Тестовый шов: подмена Resolve текущего scope (по умолчанию IoC).</summary>
+    internal static Func<object> ResolveCurrentScope { get; set; } =
+        static () => Ioc.Resolve<object>("IoC.Scope.Current");
+
+    /// <summary>Тестовый шов: инициализация корня IoC (по умолчанию InitCommand).</summary>
+    internal static Action InitializeRoot { get; set; } =
+        static () => new InitCommand().Execute();
+
+    static GameScope() => EnsureInitialized();
+
+    /// <summary>Идемпотентная инициализация корня IoC (Common scopes).</summary>
+    internal static void EnsureInitialized()
     {
-        // Common scopes: однократная инициализация корня.
         try
         {
-            new InitCommand().Execute();
+            InitializeRoot();
         }
         catch
         {
@@ -82,7 +92,7 @@ public sealed class GameScope : IDisposable
             object? previous = null;
             try
             {
-                previous = Ioc.Resolve<object>("IoC.Scope.Current");
+                previous = ResolveCurrentScope();
             }
             catch
             {

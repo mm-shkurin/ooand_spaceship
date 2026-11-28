@@ -6,7 +6,7 @@ using Game.Models;
 namespace Tests;
 
 /// <summary>
-/// Добивает непокрытые ветки/строки до порога CI ≥ 90% (line + branch).
+/// Добивает непокрытые ветки/строки (цель — 100% line coverage пакета Game).
 /// </summary>
 public class CoverageBoostTests
 {
@@ -173,6 +173,63 @@ public class CoverageBoostTests
         scope.Dispose();
     }
 
+    [Fact]
+    public void GameScope_EnsureInitialized_WhenInitThrows_IsSafe()
+    {
+        var previous = GameScope.InitializeRoot;
+        GameScope.InitializeRoot = static () =>
+            throw new InvalidOperationException("already initialized");
+        try
+        {
+            GameScope.EnsureInitialized();
+        }
+        finally
+        {
+            GameScope.InitializeRoot = previous;
+        }
+    }
+
+    [Fact]
+    public void GameScope_Activate_WhenCurrentScopeThrows_UsesNullPrevious()
+    {
+        var previous = GameScope.ResolveCurrentScope;
+        GameScope.ResolveCurrentScope = static () =>
+            throw new InvalidOperationException("no current scope");
+        try
+        {
+            using var scope = new GameScope();
+            using (scope.Activate())
+            {
+                // активировались без текущего scope
+            }
+        }
+        finally
+        {
+            GameScope.ResolveCurrentScope = previous;
+        }
+    }
+
+    [Fact]
+    public void Worker_Receive_Succeeds_And_DisposeStartsIfNeeded()
+    {
+        var worker = new Worker(4);
+        worker.Receive(new NoOpCommand());
+        worker.Dispose(); // _started == 0 → Start() внутри Dispose
+    }
+
+    [Fact]
+    public void AutoRegistrar_FormatType_Generic_And_Nested()
+    {
+        var generic = AutoRegistrar.FormatType(typeof(IList<int>));
+        Assert.Contains("IList", generic, StringComparison.Ordinal);
+        Assert.Contains("Int32", generic, StringComparison.Ordinal);
+        Assert.Contains('<', generic);
+
+        var nested = AutoRegistrar.FormatType(typeof(NestedSample));
+        Assert.DoesNotContain('+', nested);
+        Assert.Contains("NestedSample", nested, StringComparison.Ordinal);
+    }
+
     // Типы в тестовой сборке: AutoRegistrar их увидит, но пропустит (не интерфейс / не *Command).
     public sealed class NotEndingInCmd : ICommand
     {
@@ -185,6 +242,8 @@ public class CoverageBoostTests
         public ClassCtorCommand(CoverageBoostTests _) { }
         public void Execute() { }
     }
+
+    public sealed class NestedSample;
 
     private sealed class NoOpCommand : ICommand
     {
