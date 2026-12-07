@@ -41,28 +41,43 @@ public static class AutoRegistrar
             return false;
 
         var ctors = type.GetConstructors();
-        return ctors.Count(c =>
+        var singleIfaceCtors = ctors.Where(c =>
         {
             var p = c.GetParameters();
             return p.Length == 1 && p[0].ParameterType.IsInterface;
-        }) == 1;
+        }).ToList();
+
+        if (singleIfaceCtors.Count != 1)
+            return false;
+
+        // Адаптер из .txt — только property-bag (IMovingObject / IRotatingObject).
+        // Интерфейсы с методами (ICommandInjectable.Inject) — вне AutoRegistrar.
+        var iface = singleIfaceCtors[0].GetParameters()[0].ParameterType;
+        return !iface.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            .Any(m => !m.IsSpecialName);
+    }
+
+    /// <summary>Публичная регистрация адаптера интерфейса из `.txt` (для IShooter и т.п.).</summary>
+    public static void EnsureAdapter(Type iface)
+    {
+        ArgumentNullException.ThrowIfNull(iface);
+        EnsureAdapterRegistered(iface);
     }
 
     private static void EnsureAdapterRegistered(Type iface)
     {
         var adapterKey = AdapterDependencyKey(iface);
         var adapterClassName = Underscore(iface.FullName!) + "Adapter";
-        var adapterFullName = "Game.Generated." + adapterClassName;
 
         var propBlocks = new StringBuilder();
-        foreach (var prop in iface.GetProperties())
+        AllProperties(iface).ToList().ForEach(prop =>
         {
             var templateName = prop.CanWrite ? "adapter_property_getset.txt" : "adapter_property_get.txt";
             var block = TemplateLoader.Load(templateName)
                 .Replace("{{PropertyType}}", FormatType(prop.PropertyType), StringComparison.Ordinal)
                 .Replace("{{PropertyName}}", prop.Name, StringComparison.Ordinal);
             propBlocks.AppendLine(block);
-        }
+        });
 
         var usings = CollectUsings(iface);
         var factoryClass = adapterClassName + "Factory";
@@ -80,6 +95,13 @@ public static class AutoRegistrar
 
         Ioc.Resolve<ICommand>("IoC.Register", adapterKey, factory).Execute();
     }
+
+    private static IEnumerable<PropertyInfo> AllProperties(Type iface) =>
+        new[] { iface }
+            .Concat(iface.GetInterfaces())
+            .SelectMany(i => i.GetProperties())
+            .GroupBy(p => p.Name, StringComparer.Ordinal)
+            .Select(g => g.First());
 
     private static void EnsureCommandFactoryRegistered(Type commandType, Type iface)
     {
@@ -113,11 +135,17 @@ public static class AutoRegistrar
         if (!string.IsNullOrEmpty(type.Namespace))
             set.Add(type.Namespace);
 
-        foreach (var prop in type.GetProperties())
-        {
-            if (!string.IsNullOrEmpty(prop.PropertyType.Namespace))
-                set.Add(prop.PropertyType.Namespace);
-        }
+        AllProperties(type)
+            .Select(p => p.PropertyType.Namespace)
+            .Where(ns => !string.IsNullOrEmpty(ns))
+            .ToList()
+            .ForEach(ns => set.Add(ns!));
+
+        type.GetInterfaces()
+            .Select(i => i.Namespace)
+            .Where(ns => !string.IsNullOrEmpty(ns))
+            .ToList()
+            .ForEach(ns => set.Add(ns!));
 
         return set;
     }
