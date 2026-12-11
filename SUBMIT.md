@@ -1,48 +1,19 @@
-# Как запушить корсет и открыть PR
+﻿# Как сдать ЛР во внешний репо
 
-Папка: `Desktop/OOAnD_course` (чистый репозиторий под сдачу).
+Папка: `Desktop/OOAnD_course` → remote `https://github.com/mm-shkurin/ooand_spaceship`.
 
-## 0. Создать пустой репо на GitHub
+## ЛР 4 (сейчас)
 
-Например `mm-shkurin/OOAnD` (или новый). Скопировать URL.
+Ветка: `lab4/collision` (ICollidable, dual-grid spatial index, precomputed trie, MoveAndCollide, CollisionData + notebook).
 
-## 1. Корсет уже на `main` (локально)
+База ветки: `lab3/auth-shoot-login` (PR #3). CI: net10.0.x, coverage > 90%.
 
-В этой папке уже есть git: ветка `main` = каркас, ветка `lab2/pr1_infrastructure` = решение ЛР 2 PR 1.
+Преподавателю — **URL Pull Request**. Дождаться зелёного CI.
 
-Если git ещё не инициализирован — см. команды в конце.
+## ЛР 3
 
-## 2. Привязать remote и запушить main
+Ветка: `lab3/auth-shoot-login` — PR #3 (auth, shoot, login).
 
-```powershell
-cd $env:USERPROFILE\OneDrive\Desktop\OOAnD_course
-git remote add origin https://github.com/<YOU>/OOAnD.git
-git push -u origin main
-```
+## Ранее
 
-## 3. Запушить ветку с ЛР и открыть PR
-
-```powershell
-git push -u origin lab2/pr1_infrastructure
-gh pr create --base main --head lab2/pr1_infrastructure --title "lab2: PR1 infrastructure (GameScope, WorkerPool, AutoRegistrar)" --body "ЛР 2 / PR 1: GameScope, Register/RegisterOwned, ScopedCommand, WorkerPool, AutoRegistrar+.txt, Vector/Move."
-```
-
-Либо через GitHub UI: Compare & pull request → base `main`.
-
-## 4. Преподавателю
-
-Скинуть **URL Pull Request** (не ссылку на репозиторий целиком).
-
-Дождаться зелёного CI (format, build, test, coverage ≥ 90%).
-
----
-
-### Если нужно пересоздать git с нуля
-
-```powershell
-cd $env:USERPROFILE\OneDrive\Desktop\OOAnD_course
-# корсет-only snapshot уже в ветке main; решение — в lab2/pr1_infrastructure
-git remote add origin https://github.com/<YOU>/OOAnD.git
-git push -u origin main
-git push -u origin lab2/pr1_infrastructure
-```
+- PR 1: `lab2/pr1_infrastructure` → смержен в `main`.

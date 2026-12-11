@@ -8,8 +8,8 @@ public sealed class Vector
 
     public Vector(params int[] coordinates)
     {
-        if (coordinates is null || coordinates.Length == 0)
-            throw new ArgumentException("Vector must have at least one coordinate.", nameof(coordinates));
+        ArgumentNullException.ThrowIfNull(coordinates);
+        ArgumentOutOfRangeException.ThrowIfZero(coordinates.Length);
 
         Coordinates = (int[])coordinates.Clone();
     }
@@ -17,36 +17,37 @@ public sealed class Vector
     public Vector Add(Vector other)
     {
         ArgumentNullException.ThrowIfNull(other);
+        ArgumentOutOfRangeException.ThrowIfNotEqual(Dimension, other.Dimension);
 
-        if (Dimension != other.Dimension)
-            throw new ArgumentException(
-                $"Cannot add vectors of different dimensions: {Dimension} != {other.Dimension}.");
+        var sum = Coordinates
+            .Zip(other.Coordinates, static (a, b) => a + b)
+            .ToArray();
 
-        var result = new int[Dimension];
-        for (var i = 0; i < Dimension; i++)
-            result[i] = Coordinates[i] + other.Coordinates[i];
+        return new Vector(sum);
+    }
 
-        return new Vector(result);
+    public Vector Subtract(Vector other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        ArgumentOutOfRangeException.ThrowIfNotEqual(Dimension, other.Dimension);
+
+        var diff = Coordinates
+            .Zip(other.Coordinates, static (a, b) => a - b)
+            .ToArray();
+
+        return new Vector(diff);
     }
 
     public static Vector operator +(Vector left, Vector right) => left.Add(right);
 
-    public override bool Equals(object? obj)
-    {
-        if (ReferenceEquals(this, obj))
-            return true;
+    public static Vector operator -(Vector left, Vector right) => left.Subtract(right);
 
-        return obj is Vector other && Coordinates.SequenceEqual(other.Coordinates);
-    }
+    public override bool Equals(object? obj) =>
+        obj is Vector other && Coordinates.SequenceEqual(other.Coordinates);
 
-    public static bool operator ==(Vector? left, Vector? right)
-    {
-        if (left is null)
-            return right is null;
-        return left.Equals(right);
-    }
+    public static bool operator ==(Vector? left, Vector? right) => Equals(left, right);
 
-    public static bool operator !=(Vector? left, Vector? right) => !(left == right);
+    public static bool operator !=(Vector? left, Vector? right) => !Equals(left, right);
 
     public override int GetHashCode()
     {
