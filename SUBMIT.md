@@ -1,48 +1,25 @@
-# Как запушить корсет и открыть PR
+﻿# Как сдать ЛР во внешний репо
 
-Папка: `Desktop/OOAnD_course` (чистый репозиторий под сдачу).
+Папка: `Desktop/OOAnD_course` → remote `https://github.com/mm-shkurin/ooand_spaceship`.
 
-## 0. Создать пустой репо на GitHub
+## ЛР 3 (сейчас)
 
-Например `mm-shkurin/OOAnD` (или новый). Скопировать URL.
-
-## 1. Корсет уже на `main` (локально)
-
-В этой папке уже есть git: ветка `main` = каркас, ветка `lab2/pr1_infrastructure` = решение ЛР 2 PR 1.
-
-Если git ещё не инициализирован — см. команды в конце.
-
-## 2. Привязать remote и запушить main
+Ветка: `lab3/auth-shoot-login` (repo, Authorizer, Torpedo, Shoot Macro, login/token).
 
 ```powershell
 cd $env:USERPROFILE\OneDrive\Desktop\OOAnD_course
-git remote add origin https://github.com/<YOU>/OOAnD.git
-git push -u origin main
+git push -u origin lab3/auth-shoot-login
+# issue + PR (нужен gh):
+gh issue create -R mm-shkurin/ooand_spaceship --title "lab3: game auth shoot login" --body "ЛР 3: IGameObjectRepository, TreeAuthorizer, Torpedo/Shoot Macro, login/token (04). Coverage > 90%.
+
+Made with [Cursor](https://cursor.com)"
+gh pr create -R mm-shkurin/ooand_spaceship --base main --head lab3/auth-shoot-login --title "lab3: auth, shoot, login" --body "Closes #<N>`n`nЛР 3: repository, authorizer, torpedo, Shoot=Macro, login/token. База: PR1 в main + сервер/Rotate из Studies."
 ```
 
-## 3. Запушить ветку с ЛР и открыть PR
+Либо GitHub UI: Issues → New → затем Compare & pull request base `main`.
 
-```powershell
-git push -u origin lab2/pr1_infrastructure
-gh pr create --base main --head lab2/pr1_infrastructure --title "lab2: PR1 infrastructure (GameScope, WorkerPool, AutoRegistrar)" --body "ЛР 2 / PR 1: GameScope, Register/RegisterOwned, ScopedCommand, WorkerPool, AutoRegistrar+.txt, Vector/Move."
-```
+Преподавателю — **URL Pull Request**. Дождаться зелёного CI (format, build, test, coverage ≥ 90%).
 
-Либо через GitHub UI: Compare & pull request → base `main`.
+## Ранее
 
-## 4. Преподавателю
-
-Скинуть **URL Pull Request** (не ссылку на репозиторий целиком).
-
-Дождаться зелёного CI (format, build, test, coverage ≥ 90%).
-
----
-
-### Если нужно пересоздать git с нуля
-
-```powershell
-cd $env:USERPROFILE\OneDrive\Desktop\OOAnD_course
-# корсет-only snapshot уже в ветке main; решение — в lab2/pr1_infrastructure
-git remote add origin https://github.com/<YOU>/OOAnD.git
-git push -u origin main
-git push -u origin lab2/pr1_infrastructure
-```
+- PR 1: `lab2/pr1_infrastructure` → смержен в `main`.
