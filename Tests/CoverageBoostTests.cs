@@ -2,8 +2,10 @@ using App;
 using App.Scopes;
 using Game.Commands;
 using Game.Infrastructure;
+using Game.Interfaces;
 using Game.IoC;
 using Game.Models;
+using Moq;
 
 namespace Tests;
 
@@ -247,6 +249,25 @@ public class CoverageBoostTests
         catalog.Add(placement);
         Assert.Throws<InvalidOperationException>(() => catalog.Add(placement));
         Assert.Throws<KeyNotFoundException>(() => catalog.GetRequired("missing"));
+    }
+
+    [Fact]
+    public void AuthorizedCommand_ExplicitDenied_IsSelectedOnDeny()
+    {
+        IAuthorizer authorizer = new TreeAuthorizer();
+        var allowed = new Mock<ICommand>();
+        var denied = new Mock<ICommand>();
+
+        new AuthorizedCommand(
+            authorizer,
+            "u",
+            "o",
+            GamePermissions.Move,
+            allowed.Object,
+            denied.Object).Execute();
+
+        denied.Verify(c => c.Execute(), Times.Once);
+        allowed.Verify(c => c.Execute(), Times.Never);
     }
 
     [Fact]
