@@ -287,6 +287,23 @@ public class CoverageBoostTests
     }
 
     [Fact]
+    public void SoftStop_IoC_WithoutTimeoutArg_UsesNullTimeoutBranch()
+    {
+        var options = WorkerOptions.FromJson("""{ "WorkerCount": 2, "QueueCapacity": 8 }""");
+        using var server = new GameServer(options);
+        server.Start();
+
+        using (server.Scope.Activate())
+        {
+            Ioc.Resolve<ICommand>("Commands.CreateGame", """{ "GameId": "soft-null", "Quantum": 5 }""").Execute();
+            Ioc.Resolve<ICommand>("Commands.SoftStop").Execute();
+        }
+
+        Assert.False(server.Pool.IsHardKilled);
+        Assert.False(server.IsAccepting);
+    }
+
+    [Fact]
     public void AllowAllGreenFlag_Allows_ReturnsTrue()
     {
         Assert.True(new AllowAllGreenFlagPolicy().Allows(new EmptyCommand()));
