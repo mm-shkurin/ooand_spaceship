@@ -8,6 +8,7 @@ public sealed class WorkerPool : IDisposable
     private readonly Action<ICommand, Exception>? _onError;
     private int _started;
     private bool _disposed;
+    private int _hardKilled;
 
     public WorkerPool(WorkerOptions options, Action<ICommand, Exception>? onError = null)
     {
@@ -18,6 +19,10 @@ public sealed class WorkerPool : IDisposable
         for (var i = 0; i < options.WorkerCount; i++)
             _workers[i] = new Worker(options.QueueCapacity, onError);
     }
+
+    public int WorkerCount => _workers.Length;
+
+    public bool IsHardKilled => _hardKilled == 1;
 
     public void Start()
     {
@@ -68,6 +73,16 @@ public sealed class WorkerPool : IDisposable
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// HardStop: закрыть приём и бросить очереди с потерей данных (без ожидания drain команд).
+    /// </summary>
+    public void HardKill()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        _ = Interlocked.Exchange(ref _hardKilled, 1);
+        Complete();
     }
 
     public void Dispose()
